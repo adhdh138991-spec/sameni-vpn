@@ -1,0 +1,230 @@
+{
+ "dns": {
+  "hosts": {
+   "geosite:phishing": "127.0.0.1",
+   "geosite:malware": "127.0.0.1",
+   "domain:googleapis.cn": "googleapis.com",
+   "dns.google": [
+    "8.8.8.8",
+    "8.8.4.4"
+   ],
+   "cloudflare-dns.com": [
+    "104.16.248.249",
+    "104.16.249.249"
+   ]
+  },
+  "servers": [
+   {
+    "address": "fakedns",
+    "domains": [
+     "geosite:cn",
+     "geosite:google",
+     "geosite:private",
+     "domain:ir",
+     "geosite:category-ir"
+    ]
+   },
+   "https://cloudflare-dns.com/dns-query",
+   {
+    "address": "https://cloudflare-dns.com/dns-query",
+    "domains": [
+     "geosite:google"
+    ]
+   },
+   {
+    "address": "223.5.5.5",
+    "domains": [
+     "geosite:private"
+    ],
+    "skipFallback": true,
+    "tag": "domestic-dns_2_0"
+   },
+   {
+    "address": "223.5.5.5",
+    "domains": [
+     "domain:ir",
+     "geosite:category-ir"
+    ],
+    "skipFallback": true,
+    "tag": "domestic-dns_3_0"
+   }
+  ],
+  "tag": "dns-module"
+ },
+ "fakedns": [
+  {
+   "ipPool": "198.18.0.0/15",
+   "poolSize": 10000
+  }
+ ],
+ "inbounds": [
+  {
+   "listen": "127.0.0.1",
+   "port": 10808,
+   "protocol": "socks",
+   "settings": {
+    "auth": "noauth",
+    "udp": true,
+    "userLevel": 8
+   },
+   "sniffing": {
+    "destOverride": [
+     "http",
+     "tls",
+     "quic",
+     "fakedns"
+    ],
+    "enabled": true,
+    "routeOnly": false
+   },
+   "tag": "socks"
+  },
+  {
+   "listen": "127.0.0.1",
+   "port": 10824,
+   "protocol": "socks",
+   "settings": {
+    "auth": "noauth",
+    "udp": true
+   },
+   "tag": "exit-node-in"
+  }
+ ],
+ "log": {
+  "loglevel": "warning"
+ },
+ "outbounds": [
+  {
+   "mux": {
+    "concurrency": -1,
+    "enabled": false
+   },
+   "protocol": "socks",
+   "settings": {
+    "address": "127.0.0.1",
+    "level": 8,
+    "port": 10819
+   },
+   "streamSettings": {
+    "network": "tcp"
+   },
+   "tag": "proxy"
+  },
+  {
+   "protocol": "freedom",
+   "streamSettings": {
+    "network": "tcp",
+    "sockopt": {
+     "domainStrategy": "UseIP"
+    }
+   },
+   "tag": "direct"
+  },
+  {
+   "protocol": "blackhole",
+   "settings": {},
+   "tag": "block"
+  },
+  {
+   "protocol": "dns",
+   "tag": "dns-out"
+  },
+  {
+   "protocol": "freedom",
+   "settings": {},
+   "tag": "exit-node"
+  }
+ ],
+ "remarks": "sameni ",
+ "routing": {
+  "domainStrategy": "AsIs",
+  "rules": [
+   {
+    "inboundTag": [
+     "exit-node-in"
+    ],
+    "outboundTag": "exit-node",
+    "type": "field"
+   },
+   {
+    "inboundTag": [
+     "socks"
+    ],
+    "outboundTag": "dns-out",
+    "port": "53",
+    "type": "field"
+   },
+   {
+    "network": "udp",
+    "outboundTag": "block",
+    "port": "443",
+    "type": "field"
+   },
+   {
+    "domain": [
+     "geosite:phishing",
+     "geosite:malware"
+    ],
+    "outboundTag": "block",
+    "type": "field"
+   },
+   {
+    "network": "udp",
+    "outboundTag": "block",
+    "port": "3478-3479,5349-5350,19302-19309",
+    "type": "field"
+   },
+   {
+    "domain": [
+     "geosite:google"
+    ],
+    "outboundTag": "proxy",
+    "type": "field"
+   },
+   {
+    "ip": [
+     "ext:geoip-only-cn-private.dat:private"
+    ],
+    "outboundTag": "direct",
+    "type": "field"
+   },
+   {
+    "domain": [
+     "geosite:private"
+    ],
+    "outboundTag": "direct",
+    "type": "field"
+   },
+   {
+    "domain": [
+     "domain:ir",
+     "geosite:category-ir"
+    ],
+    "outboundTag": "direct",
+    "type": "field"
+   },
+   {
+    "ip": [
+     "geoip:ir"
+    ],
+    "outboundTag": "direct",
+    "type": "field"
+   },
+   {
+    "inboundTag": [
+     "domestic-dns_2_0",
+     "domestic-dns_3_0"
+    ],
+    "outboundTag": "direct",
+    "type": "field"
+   },
+   {
+    "inboundTag": [
+     "dns-module"
+    ],
+    "outboundTag": "proxy",
+    "type": "field"
+   }
+  ]
+ }
+}
